@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "restaurant-917b4",
+          "configurations": {
+            "android": "1:1058505383968:android:32b112b71addb736f45c45",
+            "ios": "1:1058505383968:ios:fa9eb613d82dae97f45c45",
+            "macos": "1:1058505383968:ios:fa9eb613d82dae97f45c45",
+            "web": "1:1058505383968:web:4683f540d42343a4f45c45",
+            "windows": "1:1058505383968:web:4683f540d42343a4f45c45"
+          }
+        }
+      },
+      "android": {
+        "default": {
+          "projectId": "restaurant-917b4",
+          "appId": "1:1058505383968:android:32b112b71addb736f45c45",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
