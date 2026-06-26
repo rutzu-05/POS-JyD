@@ -63,6 +63,20 @@ class OrderService {
         });
   }
 
+  // Versión optimizada (Future/Lectura única) para la pantalla de Reportes
+  Future<List<OrderModel>> getPaidOrdersOnce() async {
+    QuerySnapshot snapshot = await _ordersRef
+        .where('status', isEqualTo: 'paid')
+        .get();
+    
+    final orders = snapshot.docs.map((doc) {
+      return OrderModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+    }).toList();
+    
+    orders.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return orders;
+  }
+
   // 7. Obtener todas las órdenes (para reportes avanzados)
   Stream<List<OrderModel>> getAllOrders() {
     return _ordersRef
@@ -73,5 +87,16 @@ class OrderService {
             return OrderModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
           }).toList();
         });
+  }
+
+  // Versión optimizada (Future/Lectura única) para reportes avanzados
+  Future<List<OrderModel>> getAllOrdersOnce() async {
+    QuerySnapshot snapshot = await _ordersRef
+        .orderBy('timestamp', descending: true)
+        .get();
+    
+    return snapshot.docs.map((doc) {
+      return OrderModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+    }).toList();
   }
 }

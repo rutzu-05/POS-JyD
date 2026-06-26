@@ -10,7 +10,12 @@ class ImageService {
   // Seleccionar imagen de la galería
   Future<XFile?> pickImage() async {
     try {
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
       return image;
     } catch (e) {
       debugPrint('Error picking image: $e');

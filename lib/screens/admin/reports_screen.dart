@@ -28,10 +28,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
   String _selectedStatus = 'paid'; // 'paid', 'all', 'pending', 'completed'
   bool _showAdvancedFilters = false;
 
+  Future<List<OrderModel>>? _ordersFuture;
+
   @override
   void initState() {
     super.initState();
     _loadSettings();
+    _fetchOrders();
+  }
+
+  void _fetchOrders() {
+    _ordersFuture = _selectedStatus == 'paid'
+        ? _orderService.getPaidOrdersOnce()
+        : _orderService.getAllOrdersOnce();
   }
 
   void _loadSettings() async {
@@ -263,22 +272,42 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       FilterChip(
                         label: const Text('Solo Pagadas'),
                         selected: _selectedStatus == 'paid',
-                        onSelected: (val) => setState(() => _selectedStatus = 'paid'),
+                        onSelected: (val) {
+                          setState(() {
+                            _selectedStatus = 'paid';
+                            _fetchOrders();
+                          });
+                        },
                       ),
                       FilterChip(
                         label: const Text('Todas'),
                         selected: _selectedStatus == 'all',
-                        onSelected: (val) => setState(() => _selectedStatus = 'all'),
+                        onSelected: (val) {
+                          setState(() {
+                            _selectedStatus = 'all';
+                            _fetchOrders();
+                          });
+                        },
                       ),
                       FilterChip(
                         label: const Text('Pendientes'),
                         selected: _selectedStatus == 'pending',
-                        onSelected: (val) => setState(() => _selectedStatus = 'pending'),
+                        onSelected: (val) {
+                          setState(() {
+                            _selectedStatus = 'pending';
+                            _fetchOrders();
+                          });
+                        },
                       ),
                       FilterChip(
                         label: const Text('Completadas'),
                         selected: _selectedStatus == 'completed',
-                        onSelected: (val) => setState(() => _selectedStatus = 'completed'),
+                        onSelected: (val) {
+                          setState(() {
+                            _selectedStatus = 'completed';
+                            _fetchOrders();
+                          });
+                        },
                       ),
                     ],
                   ),
@@ -345,12 +374,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           
           Expanded(
-            child: StreamBuilder<List<OrderModel>>(
-              stream: _selectedStatus == 'paid' 
-                  ? _orderService.getPaidOrders()
-                  : _orderService.getAllOrders(),
+            child: FutureBuilder<List<OrderModel>>(
+              future: _ordersFuture,
               builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return const Center(child: Text('Error al cargar los reportes'));
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: Text('No hay datos disponibles'));
+                }
                 
                 var allOrders = _filterOrders(snapshot.data!);
                 if (allOrders.isEmpty) return const Center(child: Text('No hay órdenes con los filtros seleccionados'));
