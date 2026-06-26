@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
@@ -10,6 +11,14 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  
+  // Iniciar sesión de forma anónima para seguridad en Firestore
+  try {
+    await FirebaseAuth.instance.signInAnonymously();
+  } catch (e) {
+    debugPrint("Error de autenticación anónima en inicio: $e");
+  }
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeProvider(),

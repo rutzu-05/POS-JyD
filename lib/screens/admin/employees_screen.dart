@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class EmployeesScreen extends StatefulWidget {
   final UserModel currentUser;
@@ -46,7 +45,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     // Inicializar valores
     if (isEditing) {
       _nameCtrl.text = userToEdit.name;
-      _pinCtrl.text = userToEdit.pin;
+      _pinCtrl.text = userToEdit.pin ?? '';
       _selectedRole = userToEdit.role;
       _selectedPermissions = List.from(userToEdit.permissions);
     } else {
@@ -159,13 +158,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
               ElevatedButton(
                 onPressed: () async {
-                  if (_nameCtrl.text.isNotEmpty && _pinCtrl.text.length == 4) {
+                  bool isValidPin = (!isEditing && _pinCtrl.text.length == 4) || 
+                                    (isEditing && (_pinCtrl.text.isEmpty || _pinCtrl.text.length == 4));
+                  
+                  if (_nameCtrl.text.isNotEmpty && isValidPin) {
                     final newUser = UserModel(
                       id: isEditing ? userToEdit.id : '', 
                       name: _nameCtrl.text,
                       email: '', 
                       role: _selectedRole,
-                      pin: _pinCtrl.text,
+                      pin: _pinCtrl.text.isNotEmpty ? _pinCtrl.text : null,
                       isActive: true,
                       permissions: _selectedPermissions,
                     );
@@ -178,6 +180,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     
                     Navigator.pop(context); 
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEditing ? '¡Empleado actualizado!' : '¡Empleado creado!')));
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Por favor, ingresa un nombre y un PIN válido de 4 dígitos.'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
                   }
                 },
                 child: const Text('GUARDAR'),

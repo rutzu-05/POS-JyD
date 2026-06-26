@@ -120,7 +120,8 @@ class _TakeOrderScreenState extends State<TakeOrderScreen> {
     bool isSelected = tableNumber == mesa;
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor, // Use theme card color
+        padding: EdgeInsets.zero,
+        backgroundColor: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
         foregroundColor: isSelected ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
@@ -128,13 +129,15 @@ class _TakeOrderScreenState extends State<TakeOrderScreen> {
         setState(() => tableNumber = mesa);
         Navigator.pop(context);
       },
-      child: Text('$mesa', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('$mesa', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      ),
     );
   }
 
   double get totalCartPrice => cart.fold(0, (sum, item) => sum + (item.priceAtMoment * item.quantity));
 
-  // === COMBO LOGIC ===
   void _checkAndOfferCombo(ProductModel product) async {
     final rule = comboRules.firstWhere(
       (r) => r.triggerCategory == product.category,
