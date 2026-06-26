@@ -192,10 +192,11 @@ class _TakeOrderScreenState extends State<TakeOrderScreen> {
                     Text('Selecciona tu ${rule.targetCategory.toUpperCase()}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 10),
                     Expanded(
-                      child: StreamBuilder<List<ProductModel>>(
-                        stream: _menuService.getMenu(),
+                      child: FutureBuilder<List<ProductModel>>(
+                        future: _menuService.getMenuOnce(),
                         builder: (context, snapshot) {
-                          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                          if (snapshot.hasError || !snapshot.hasData) return const Center(child: Text('Error al cargar opciones'));
                           final targets = snapshot.data!.where((p) => p.category == rule.targetCategory && p.isAvailable).toList();
                           
                           return GridView.builder(
@@ -520,17 +521,56 @@ class _TakeOrderScreenState extends State<TakeOrderScreen> {
 
   void _sendOrderToKitchen() async {
     if (cart.isEmpty) return;
-    final newOrder = OrderModel(
-      id: '', tableNumber: tableNumber, waiterName: widget.currentUser.name,
-      status: 'pending', totalPrice: totalCartPrice, timestamp: DateTime.now(), items: cart,
+    
+    // Validación de mesa
+    if (tableNumber <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Por favor, selecciona una mesa válida antes de enviar el pedido.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      _showTableSelector();
+      return;
+    }
+
+    // Mostrar indicador de carga
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
     );
-    await _orderService.sendOrder(newOrder);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Orden enviada! 👨‍🍳'), backgroundColor: Colors.green));
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => HomeScreen(currentUser: widget.currentUser)),
-        (route) => false,
+
+    try {
+      final newOrder = OrderModel(
+        id: '', tableNumber: tableNumber, waiterName: widget.currentUser.name,
+        status: 'pending', totalPrice: totalCartPrice, timestamp: DateTime.now(), items: cart,
       );
+      await _orderService.sendOrder(newOrder);
+      
+      if (mounted) {
+        Navigator.pop(context); // Cerrar indicador de carga
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('¡Orden enviada! 👨‍🍳'), backgroundColor: Colors.green)
+        );
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => HomeScreen(currentUser: widget.currentUser)),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context); // Cerrar indicador de carga
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al enviar la orden: $e. Verifica tu conexión.'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
     }
   }
 
@@ -659,10 +699,12 @@ class _TakeOrderScreenState extends State<TakeOrderScreen> {
           
           // PRODUCT GRID
           Expanded(
-            child: StreamBuilder<List<ProductModel>>(
-              stream: _menuService.getMenu(),
+            child: FutureBuilder<List<ProductModel>>(
+              future: _menuService.getMenuOnce(),
               builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError) return const Center(child: Text('Error al cargar la carta'));
+                if (!snapshot.hasData) return const Center(child: Text('No hay platos aquí'));
                 
                 // Filter by category AND search query
                 // Note: We now include unavailable products but display them differently

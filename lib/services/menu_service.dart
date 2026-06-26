@@ -13,6 +13,14 @@ class MenuService {
     });
   }
 
+  // Versión optimizada (Future/Lectura única) para la carta
+  Future<List<ProductModel>> getMenuOnce() async {
+    QuerySnapshot snapshot = await _menuRef.orderBy('category').get();
+    return snapshot.docs.map((doc) {
+      return ProductModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+    }).toList();
+  }
+
   // 2. Agregar plato nuevo
   Future<void> addProduct(ProductModel product) async {
     await _menuRef.add(product.toMap());
